@@ -1113,7 +1113,7 @@ void Crit3DMeteoGrid::computeWindVectorHourly(const Crit3DDate myDate, const int
 
 void Crit3DMeteoGrid::fixDailyThermalConsistency(const Crit3DDate myDate)
 {
-    float tmin = NODATA, tmax = NODATA;
+    float tmin = NODATA, tmax = NODATA, th = NODATA;
 
     for (unsigned row = 0; row < unsigned(gridStructure().header().nrRows); row++)
         for (unsigned col = 0; col < unsigned(gridStructure().header().nrCols); col++)
@@ -1123,6 +1123,37 @@ void Crit3DMeteoGrid::fixDailyThermalConsistency(const Crit3DDate myDate)
                 tmin = _meteoPoints[row][col]->getMeteoPointValueD(myDate, dailyAirTemperatureMin);
                 tmax = _meteoPoints[row][col]->getMeteoPointValueD(myDate, dailyAirTemperatureMax);
 
+                // check consistency against hourly temperatures (if available in memory)
+                if (_gridStructure.isHourlyDataAvailable())
+                {
+                    float minH = NODATA, maxH = NODATA;
+                    for (int h = 1; h <= 24; h++)
+                    {
+                        th = _meteoPoints[row][col]->getMeteoPointValueH(myDate, h, 0, airTemperature);
+                        if (! isEqual(th, NODATA))
+                        {
+                            if (isEqual(minH, NODATA) || th < minH) minH = th;
+                            if (isEqual(maxH, NODATA) || th > maxH) maxH = th;
+                        }
+                    }
+
+                    // daily Tmin must be lower and daily Tmax higher than all hourly values
+                    if (! isEqual(minH, NODATA))
+                    {
+                        if (! isEqual(tmin, NODATA) && tmin > minH)
+                        {
+                            tmin = minH - 0.1f;
+                            _meteoPoints[row][col]->setMeteoPointValueD(myDate, dailyAirTemperatureMin, tmin);
+                        }
+                        if (! isEqual(tmax, NODATA) && tmax < maxH)
+                        {
+                            tmax = maxH + 0.1f;
+                            _meteoPoints[row][col]->setMeteoPointValueD(myDate, dailyAirTemperatureMax, tmax);
+                        }
+                    }
+                }
+
+                // check consistency between daily Tmin and Tmax
                 if (! isEqual(tmin, NODATA) && ! isEqual(tmax, NODATA))
                 {
                     if (tmin > tmax)
@@ -1133,7 +1164,6 @@ void Crit3DMeteoGrid::fixDailyThermalConsistency(const Crit3DDate myDate)
             }
         }
 }
-
 void Crit3DMeteoGrid::spatialAggregateMeteoGrid(meteoVariable myVar, frequencyType freq, const Crit3DDate &date,
                                                 int  hour, int minute, gis::Crit3DRasterGrid* myDEM,
                                                 gis::Crit3DRasterGrid *myRaster, aggregationMethod aggrMethod)
