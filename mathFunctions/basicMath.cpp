@@ -155,12 +155,13 @@
         return float(sqrt(sum));
     }
 
+
     bool findLinesIntersection(float q1, float m1, float q2, float m2, float* x, float* y)
     {
         if (! isEqual(m1, m2))
         {
             *x = (q2 - q1) / (m1 - m2);
-            *y = m1 * (q2 - q1) / (m1 - m2) + q1;
+            *y = q1 + m1 * (*x);
             return true;
         }
         else
@@ -170,6 +171,7 @@
             return false;
         }
     }
+
 
     bool findLinesIntersectionAboveThreshold(float q1, float m1, float q2, float m2, float myThreshold, float* x, float* y)
     {
