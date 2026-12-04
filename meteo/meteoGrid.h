@@ -141,6 +141,8 @@
                                            int  hour, int minute, gis::Crit3DRasterGrid* myDEM,
                                            gis::Crit3DRasterGrid *myRaster, aggregationMethod aggrMethod);
 
+            bool updateCurrentValue(meteoVariable myVar, const Crit3DDate &myDate, int myHour, int myMinute);
+
             double spatialAggregateMeteoGridPoint(const Crit3DMeteoPoint& myPoint, aggregationMethod aggrMethod);
 
             void assignGridProxyValues(gis::Crit3DRasterGrid* myRaster);

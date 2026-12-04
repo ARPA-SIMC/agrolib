@@ -29,6 +29,8 @@
 #include "statistics.h"
 #include "math.h"
 #include "gis.h"
+#include "meteoPoint.h"
+#include "meteo.h"
 
 Crit3DMeteoGridStructure::Crit3DMeteoGridStructure()
 {    
@@ -1111,6 +1113,7 @@ void Crit3DMeteoGrid::computeWindVectorHourly(const Crit3DDate myDate, const int
         }
 }
 
+
 void Crit3DMeteoGrid::fixDailyThermalConsistency(const Crit3DDate myDate)
 {
     float tmin = NODATA, tmax = NODATA, th = NODATA;
@@ -1142,12 +1145,12 @@ void Crit3DMeteoGrid::fixDailyThermalConsistency(const Crit3DDate myDate)
                     {
                         if (! isEqual(tmin, NODATA) && tmin > minH)
                         {
-                            tmin = minH - 0.1f;
+                            tmin = minH;
                             _meteoPoints[row][col]->setMeteoPointValueD(myDate, dailyAirTemperatureMin, tmin);
                         }
                         if (! isEqual(tmax, NODATA) && tmax < maxH)
                         {
-                            tmax = maxH + 0.1f;
+                            tmax = maxH;
                             _meteoPoints[row][col]->setMeteoPointValueD(myDate, dailyAirTemperatureMax, tmax);
                         }
                     }
@@ -1164,6 +1167,40 @@ void Crit3DMeteoGrid::fixDailyThermalConsistency(const Crit3DDate myDate)
             }
         }
 }
+
+
+bool Crit3DMeteoGrid::updateCurrentValue(meteoVariable myVar, const Crit3DDate &myDate, int myHour, int myMinute)
+{
+    frequencyType myFrequency = getVarFrequency(myVar);
+
+    if (myFrequency == noFrequency)
+        return false;
+
+    for (unsigned col = 0; col < unsigned(_gridStructure.header().nrCols); col++)
+    {
+        for (unsigned row = 0; row < unsigned(_gridStructure.header().nrRows); row++)
+        {
+            if (_meteoPoints[row][col]->active)
+            {
+                float myValue;
+                if (myFrequency == hourly)
+                {
+                    myValue = _meteoPoints[row][col]->getMeteoPointValueH(myDate, myHour, myMinute, myVar);
+
+                }
+                else if (myFrequency == daily)
+                {
+                    myValue = _meteoPoints[row][col]->getMeteoPointValueD(myDate, myVar);
+                }
+                _meteoPoints[row][col]->currentValue = myValue;
+            }
+        }
+    }
+
+    return true;
+}
+
+
 void Crit3DMeteoGrid::spatialAggregateMeteoGrid(meteoVariable myVar, frequencyType freq, const Crit3DDate &date,
                                                 int  hour, int minute, gis::Crit3DRasterGrid* myDEM,
                                                 gis::Crit3DRasterGrid *myRaster, aggregationMethod aggrMethod)
@@ -1217,11 +1254,9 @@ void Crit3DMeteoGrid::spatialAggregateMeteoGrid(meteoVariable myVar, frequencyTy
 
                             _meteoPoints[row][col]->setMeteoPointValueD(date, myVar, float(myValue));
                             _meteoPoints[row][col]->currentValue = float(myValue);
-
                         }
                     }
                 }
-
             }
         }
     }
