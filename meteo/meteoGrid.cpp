@@ -23,153 +23,19 @@
     ftomei@arpae.it
 */
 
+#include <cmath>
+#include <algorithm>
+
 #include "commonConstants.h"
 #include "basicMath.h"
 #include "meteoGrid.h"
 #include "statistics.h"
-#include "math.h"
 #include "gis.h"
 #include "meteoPoint.h"
 #include "meteo.h"
 
 Crit3DMeteoGridStructure::Crit3DMeteoGridStructure()
-{    
-}
-
-std::string Crit3DMeteoGridStructure::name() const
-{
-    return _name;
-}
-
-void Crit3DMeteoGridStructure::setName(const std::string &name)
-{
-    _name = name;
-}
-
-gis::Crit3DLatLonHeader Crit3DMeteoGridStructure::header() const
-{
-    return _header;
-}
-
-void Crit3DMeteoGridStructure::setHeader(const gis::Crit3DLatLonHeader &header)
-{
-    _header = header;
-}
-
-int Crit3DMeteoGridStructure::dataType() const
-{
-    return _dataType;
-}
-
-void Crit3DMeteoGridStructure::setDataType(int dataType)
-{
-    _dataType = dataType;
-}
-
-bool Crit3DMeteoGridStructure::isRegular() const
-{
-    return _isRegular;
-}
-
-void Crit3DMeteoGridStructure::setIsRegular(bool isRegular)
-{
-    _isRegular = isRegular;
-}
-
-bool Crit3DMeteoGridStructure::isTIN() const
-{
-    return _isTIN;
-}
-
-void Crit3DMeteoGridStructure::setIsTIN(bool isTIN)
-{
-    _isTIN = isTIN;
-}
-
-bool Crit3DMeteoGridStructure::isUTM() const
-{
-    return _isUTM;
-}
-
-void Crit3DMeteoGridStructure::setIsUTM(bool isUTM)
-{
-    _isUTM = isUTM;
-}
-
-bool Crit3DMeteoGridStructure::isLoaded() const
-{
-    return _isLoaded;
-}
-
-void Crit3DMeteoGridStructure::setIsLoaded(bool isLoaded)
-{
-    _isLoaded = isLoaded;
-}
-
-bool Crit3DMeteoGridStructure::isFixedFields() const
-{
-    return _isFixedFields;
-}
-
-void Crit3DMeteoGridStructure::setIsFixedFields(bool isFixedFields)
-{
-    _isFixedFields = isFixedFields;
-}
-
-bool Crit3DMeteoGridStructure::isHourlyDataAvailable() const
-{
-    return _isHourlyDataAvailable;
-}
-
-void Crit3DMeteoGridStructure::setIsHourlyDataAvailable(bool isHourlyDataAvailable)
-{
-    _isHourlyDataAvailable = isHourlyDataAvailable;
-}
-
-bool Crit3DMeteoGridStructure::isDailyDataAvailable() const
-{
-    return _isDailyDataAvailable;
-}
-
-void Crit3DMeteoGridStructure::setIsDailyDataAvailable(bool isDailyDataAvailable)
-{
-    _isDailyDataAvailable = isDailyDataAvailable;
-}
-
-bool Crit3DMeteoGridStructure::isEnsemble() const
-{
-    return _isEnsemble;
-}
-
-void Crit3DMeteoGridStructure::setIsEnsemble(bool isEnsemble)
-{
-    _isEnsemble = isEnsemble;
-}
-
-int Crit3DMeteoGridStructure::nrMembers() const
-{
-    return _nrMembers;
-}
-
-int Crit3DMeteoGridStructure::nrRow() const
-{
-    return _header.nrRows;
-}
-
-int Crit3DMeteoGridStructure::nrCol() const
-{
-    return _header.nrCols;
-}
-
-void Crit3DMeteoGridStructure::setNrMembers(int nrMembers)
-{
-    _nrMembers = nrMembers;
-}
-
-const Crit3DMeteoGridStructure& Crit3DMeteoGrid::gridStructure() const
-{
-    return _gridStructure;
-}
+{ }
 
 Crit3DMeteoGrid::Crit3DMeteoGrid()
 {
@@ -183,18 +49,26 @@ Crit3DMeteoGrid::Crit3DMeteoGrid()
 
 Crit3DMeteoGrid::~Crit3DMeteoGrid()
 {
-    for (unsigned int i = 0; i < _meteoPoints.size(); i++)
-    {
-        std::vector<Crit3DMeteoPoint*> meteoPointVector = _meteoPoints[i];
+    deleteMeteoPoints();
+    dataMeteoGrid.clear();
+}
 
-        for (unsigned int j = 0; j < meteoPointVector.size(); j++)
+
+// points are allocated with new: they must be released with delete (not free),
+// so that the destructor of Crit3DMeteoPoint (strings, vectors, maps) is called
+void Crit3DMeteoGrid::deleteMeteoPoints()
+{
+    for (std::vector<Crit3DMeteoPoint*>& meteoPointVector : _meteoPoints)
+    {
+        for (Crit3DMeteoPoint* meteoPoint : meteoPointVector)
         {
-            meteoPointVector[j]->cleanAllData();
-            free(meteoPointVector[j]);
+            meteoPoint->cleanAllData();
+            delete meteoPoint;
         }
     }
 
-    dataMeteoGrid.clear();
+    _meteoPoints.clear();
+    _isAggregationDefined = false;
 }
 
 
@@ -234,12 +108,12 @@ bool Crit3DMeteoGrid::createRasterGrid()
 }
 
 
-std::vector<std::vector<Crit3DMeteoPoint *> > Crit3DMeteoGrid::meteoPoints() const
+const std::vector<std::vector<Crit3DMeteoPoint*>>& Crit3DMeteoGrid::meteoPoints() const
 {
     return _meteoPoints;
 }
 
-Crit3DMeteoPoint& Crit3DMeteoGrid::meteoPoint(unsigned row, unsigned col) const
+Crit3DMeteoPoint& Crit3DMeteoGrid::getMeteoPoint(unsigned row, unsigned col) const
 {
     return *(_meteoPoints[row][col]);
 }
@@ -251,12 +125,16 @@ Crit3DMeteoPoint* Crit3DMeteoGrid::meteoPointPointer(unsigned row, unsigned col)
 
 void Crit3DMeteoGrid::setMeteoPoints(const std::vector<std::vector<Crit3DMeteoPoint *> > &meteoPoints)
 {
+    if (&meteoPoints == &_meteoPoints)
+        return;
+
+    deleteMeteoPoints();
     _meteoPoints = meteoPoints;
 }
 
 void Crit3DMeteoGrid::initMeteoPoints(int nRow, int nCol)
 {
-
+    deleteMeteoPoints();
     _meteoPoints.reserve(nRow);
 
     for (int i = 0; i < nRow; i++)
@@ -274,11 +152,6 @@ void Crit3DMeteoGrid::initMeteoPoints(int nRow, int nCol)
 
         _meteoPoints.push_back(meteoPointVector);
     }
-}
-
-void Crit3DMeteoGrid::setActive(unsigned int row,unsigned int col, bool active)
-{
-    _meteoPoints[row][col]->active = active;
 }
 
 
@@ -380,12 +253,11 @@ void Crit3DMeteoGrid::fillMeteoRasterElabValue()
              }
         }
     }
-
 }
+
 
 void Crit3DMeteoGrid::fillMeteoRasterAnomalyValue()
 {
-
     for (int i = 0; i < dataMeteoGrid.header.nrRows; i++)
     {
         for (int j = 0; j < dataMeteoGrid.header.nrCols; j++)
@@ -397,12 +269,11 @@ void Crit3DMeteoGrid::fillMeteoRasterAnomalyValue()
              }
         }
     }
-
 }
+
 
 void Crit3DMeteoGrid::fillMeteoRasterAnomalyPercValue()
 {
-
     for (int i = 0; i < dataMeteoGrid.header.nrRows; i++)
     {
         for (int j = 0; j < dataMeteoGrid.header.nrCols; j++)
@@ -413,12 +284,11 @@ void Crit3DMeteoGrid::fillMeteoRasterAnomalyPercValue()
              }
         }
     }
-
 }
+
 
 void Crit3DMeteoGrid::fillMeteoRasterClimateValue()
 {
-
     for (int i = 0; i < dataMeteoGrid.header.nrRows; i++)
     {
         for (int j = 0; j < dataMeteoGrid.header.nrCols; j++)
@@ -429,17 +299,6 @@ void Crit3DMeteoGrid::fillMeteoRasterClimateValue()
              }
         }
     }
-
-}
-
-gis::Crit3DGisSettings Crit3DMeteoGrid::getGisSettings() const
-{
-    return _gisSettings;
-}
-
-void Crit3DMeteoGrid::setGisSettings(const gis::Crit3DGisSettings &gisSettings)
-{
-    _gisSettings = gisSettings;
 }
 
 
@@ -477,6 +336,7 @@ bool Crit3DMeteoGrid::existsMeteoPointFromId(const std::string& id)
     }
     return false;
 }
+
 
 bool Crit3DMeteoGrid::getLatLonFromId(std::string id, double* lat, double* lon)
 {
@@ -538,56 +398,32 @@ bool Crit3DMeteoGrid::getXYZFromId(std::string id, double* x, double* y, double*
 
 bool Crit3DMeteoGrid::getIdFromLatLon(double lat, double lon, std::string* id)
 {
+    if (id == nullptr || !_gridStructure.isRegular())
+        return false;
+
     double dx = _gridStructure.header().dx;
     double dy = _gridStructure.header().dy;
-    double latitude, longitude;
-    double diffLat, diffLon;
-    if (_gridStructure.isRegular())
+    if (dx <= 0.0 || dy <= 0.0)
+        return false;
+
+    double x = lon;
+    double y = lat;
+
+    if (_gridStructure.isUTM())
     {
-        if (_gridStructure.isUTM())
-        {
-            for (unsigned int row = 0; row < unsigned(_gridStructure.header().nrRows); row++)
-            {
-                for (unsigned int col = 0; col < unsigned(_gridStructure.header().nrCols); col++)
-                {
-                    double utmEasting;
-                    double utmNorthing;
-                    gis::latLonToUtmForceZone(_gisSettings.utmZone, lat, lon, &utmEasting, &utmNorthing);
-                    latitude = _meteoPoints[row][col]->point.utm.y;
-                    longitude = _meteoPoints[row][col]->point.utm.x;
-                    diffLat = fabs(utmNorthing-latitude);
-                    diffLon = fabs(utmEasting-longitude);
-                    if ( diffLat<(0.5*dy) && diffLon<(0.5*dx))
-                    {
-                        *id = _meteoPoints[row][col]->id;
-                        return true;
-                    }
-                }
-            }
-        }
-        else
-        {
-            for (unsigned int row = 0; row < unsigned(_gridStructure.header().nrRows); row++)
-            {
-                for (unsigned int col = 0; col < unsigned(_gridStructure.header().nrCols); col++)
-                {
-                    latitude = _meteoPoints[row][col]->latitude;
-                    longitude = _meteoPoints[row][col]->longitude;
-                    diffLat = fabs(lat-latitude);
-                    diffLon = fabs(lon-longitude);
-                    if ( diffLat<(0.5*dy) && diffLon<(0.5*dx))
-                    {
-                        *id = _meteoPoints[row][col]->id;
-                        return true;
-                    }
-                }
-            }
-        }
+        gis::latLonToUtmForceZone(_gisSettings.utmZone, lat, lon, &x, &y);
     }
-    else
+
+    int col = static_cast<int>(std::floor((x - _gridStructure.header().llCorner.longitude) / dx));
+    int row = static_cast<int>(std::floor((y - _gridStructure.header().llCorner.latitude) / dy));
+
+    if (row >= 0 && row < _gridStructure.header().nrRows &&
+        col >= 0 && col < _gridStructure.header().nrCols)
     {
-        // TO DO
+        *id = _meteoPoints[row][col]->id;
+        return true;
     }
+
     return false;
 }
 
@@ -791,15 +627,18 @@ void Crit3DMeteoGrid::assignCellAggregationPoints(unsigned row, unsigned col, gi
 
 void Crit3DMeteoGrid::assignGridProxyValues(gis::Crit3DRasterGrid* myRaster)
 {
-    bool excludeNoData = true;
+    const bool excludeNoData = true;
 
     for (unsigned row = 0; row < unsigned(_gridStructure.header().nrRows); row++)
+    {
         for (unsigned col = 0; col < unsigned(_gridStructure.header().nrCols); col++)
+        {
             if (_meteoPoints[row][col]->active)
                 assignCellProxyValues(row, col, myRaster, excludeNoData);
-
-    return;
+        }
+    }
 }
+
 
 void Crit3DMeteoGrid::assignCellProxyValues(unsigned row, unsigned col, gis::Crit3DRasterGrid* myRaster, bool excludeNoData)
 {
@@ -826,16 +665,16 @@ void Crit3DMeteoGrid::assignCellProxyValues(unsigned row, unsigned col, gis::Cri
             {
                 for (double y = utmLL.y; y < utmUR.y; y += myRaster->header.cellSize)
                 {
-                    if (!excludeNoData || gis::getValueFromXY(*myRaster, x, y) != myRaster->header.flag )
+                    float val = gis::getValueFromXY(*myRaster, x, y);
+                    if (!excludeNoData || !isEqual(val, myRaster->header.flag))
                     {
-                        aggrProxyValues.push_back(gis::getValueFromXY(*myRaster, x, y));
+                        aggrProxyValues.push_back(val);
                     }
                 }
             }
         }
         else
         {
-
             gis::Crit3DGeoPoint pointLatLon0;
             gis::Crit3DGeoPoint pointLatLon;
             gis::Crit3DLatLonHeader latLonHeader;
@@ -890,9 +729,10 @@ void Crit3DMeteoGrid::assignCellProxyValues(unsigned row, unsigned col, gis::Cri
 
                         if (pointLatLon.isInsideGrid(latLonHeader))
                         {
-                            if (!excludeNoData || myRaster->getValueFromRowCol(rasterRow, rasterCol) != myRaster->header.flag )
+                            const float val = myRaster->getValueFromRowCol(rasterRow, rasterCol);
+                            if (!excludeNoData || !isEqual(val, myRaster->header.flag))
                             {
-                                aggrProxyValues.push_back(myRaster->getValueFromRowCol(rasterRow, rasterCol));
+                                aggrProxyValues.push_back(val);
                             }
                         }
                     }
@@ -914,10 +754,9 @@ void Crit3DMeteoGrid::assignCellProxyValues(unsigned row, unsigned col, gis::Cri
             aggrValue = NODATA;
             _meteoPoints[row][col]->proxyValues.push_back(aggrValue);
         }
-
-
     }
 }
+
 
 void Crit3DMeteoGrid::assignGridGlocalWeightValues(gis::Crit3DRasterGrid* myRaster, int areaIndex)
 {
@@ -1018,9 +857,10 @@ double Crit3DMeteoGrid::computeAggrCellGlocalWeightValue(unsigned row, unsigned 
 
                     if (pointLatLon.isInsideGrid(latLonHeader))
                     {
-                        if (!excludeNoData || myRaster->getValueFromRowCol(rasterRow, rasterCol) != myRaster->header.flag )
+                        const float val = myRaster->getValueFromRowCol(rasterRow, rasterCol);
+                        if (!excludeNoData || !isEqual(val, myRaster->header.flag))
                         {
-                            aggrWeightValues.push_back(myRaster->getValueFromRowCol(rasterRow, rasterCol));
+                            aggrWeightValues.push_back(val);
                         }
                     }
                 }
@@ -1041,20 +881,28 @@ double Crit3DMeteoGrid::computeAggrCellGlocalWeightValue(unsigned row, unsigned 
 }
 
 
-void Crit3DMeteoGrid::initializeData(Crit3DDate dateIni, Crit3DDate dateFin, bool isHourly, bool isDaily, bool isMonthly)
+bool Crit3DMeteoGrid::initializeData(Crit3DDate dateIni, Crit3DDate dateFin, bool isHourly, bool isDaily, bool isMonthly)
 {
-    int nrDays = (int)dateIni.daysTo(dateFin) + 1;
-    int nrMonths = (dateFin.year-dateIni.year)*12+dateFin.month-(dateIni.month-1);
+    if (dateFin < dateIni)
+        return false;
+
+    const int nrDays = (int)dateIni.daysTo(dateFin) + 1;
+    const int nrMonths = (dateFin.year-dateIni.year)*12+dateFin.month-(dateIni.month-1);
 
     for (unsigned row = 0; row < unsigned(gridStructure().header().nrRows); row++)
         for (unsigned col = 0; col < unsigned(gridStructure().header().nrCols); col++)
+        {
             if (_meteoPoints[row][col]->active)
             {
                 if (isHourly) _meteoPoints[row][col]->initializeObsDataH(1, nrDays, dateIni);
                 if (isDaily) _meteoPoints[row][col]->initializeObsDataD(nrDays, dateIni);
                 if (isMonthly) _meteoPoints[row][col]->initializeObsDataM(nrMonths, dateIni.month, dateIni.year);
             }
+        }
+
+    return true;
 }
+
 
 void Crit3DMeteoGrid::emptyGridData(Crit3DDate dateIni, Crit3DDate dateFin)
 {
@@ -1182,7 +1030,7 @@ bool Crit3DMeteoGrid::updateCurrentValue(meteoVariable myVar, const Crit3DDate &
         {
             if (_meteoPoints[row][col]->active)
             {
-                float myValue;
+                float myValue = NODATA;
                 if (myFrequency == hourly)
                 {
                     myValue = _meteoPoints[row][col]->getMeteoPointValueH(myDate, myHour, myMinute, myVar);
@@ -1192,6 +1040,11 @@ bool Crit3DMeteoGrid::updateCurrentValue(meteoVariable myVar, const Crit3DDate &
                 {
                     myValue = _meteoPoints[row][col]->getMeteoPointValueD(myDate, myVar);
                 }
+                else if (myFrequency == monthly)
+                {
+                    myValue = _meteoPoints[row][col]->getMeteoPointValueM(myDate, myVar);
+                }
+
                 _meteoPoints[row][col]->currentValue = myValue;
             }
         }
@@ -1221,41 +1074,38 @@ void Crit3DMeteoGrid::spatialAggregateMeteoGrid(meteoVariable myVar, frequencyTy
                 double validValues = 0;
                 for (unsigned int i = 0; i < _meteoPoints[row][col]->aggregationPoints.size(); i++)
                 {
-                    double x = _meteoPoints[row][col]->aggregationPoints[i].utm.x;
-                    double y = _meteoPoints[row][col]->aggregationPoints[i].utm.y;
+                    const double x = _meteoPoints[row][col]->aggregationPoints[i].utm.x;
+                    const double y = _meteoPoints[row][col]->aggregationPoints[i].utm.y;
+                    _meteoPoints[row][col]->aggregationPoints[i].z = NODATA;
                     float interpolatedValue = gis::getValueFromXY(*myRaster, x, y);
-                    if (isEqual(interpolatedValue, myRaster->header.flag) == false)
+                    if (! isEqual(interpolatedValue, myRaster->header.flag))
                     {
                         _meteoPoints[row][col]->aggregationPoints[i].z = double(interpolatedValue);
                         validValues = validValues + 1;
                     }
                 }
 
-                if (!_meteoPoints[row][col]->aggregationPoints.empty())
+                double myValue = NODATA;
+                if (!_meteoPoints[row][col]->aggregationPoints.empty() &&
+                    (validValues / _meteoPoints[row][col]->aggregationPointsMaxNr) > (GRID_MIN_COVERAGE / 100.0))
                 {
+                    myValue = spatialAggregateMeteoGridPoint(*(_meteoPoints[row][col]), aggrMethod);
+                }
+                if (freq == hourly)
+                {
+                    if (_meteoPoints[row][col]->obsDataH.empty())
+                        _meteoPoints[row][col]->initializeObsDataH(1, numberOfDays, date);
 
-                    if ( (validValues / _meteoPoints[row][col]->aggregationPointsMaxNr) > ( GRID_MIN_COVERAGE / 100 ) )
-                    {
+                    _meteoPoints[row][col]->setMeteoPointValueH(date, hour, minute, myVar, float(myValue));
+                    _meteoPoints[row][col]->currentValue = float(myValue);
+                }
+                else if (freq == daily)
+                {
+                    if (_meteoPoints[row][col]->obsDataD.empty())
+                        _meteoPoints[row][col]->initializeObsDataD(numberOfDays, date);
 
-                        double myValue = spatialAggregateMeteoGridPoint(*(_meteoPoints[row][col]), aggrMethod);
-
-                        if (freq == hourly)
-                        {
-                            if (_meteoPoints[row][col]->obsDataH.empty())
-                                _meteoPoints[row][col]->initializeObsDataH(1, numberOfDays, date);
-
-                            _meteoPoints[row][col]->setMeteoPointValueH(date, hour, minute, myVar, float(myValue));
-                            _meteoPoints[row][col]->currentValue = float(myValue);
-                        }
-                        else if (freq == daily)
-                        {
-                            if (_meteoPoints[row][col]->obsDataD.empty())
-                                _meteoPoints[row][col]->initializeObsDataD(numberOfDays, date);
-
-                            _meteoPoints[row][col]->setMeteoPointValueD(date, myVar, float(myValue));
-                            _meteoPoints[row][col]->currentValue = float(myValue);
-                        }
-                    }
+                    _meteoPoints[row][col]->setMeteoPointValueD(date, myVar, float(myValue));
+                    _meteoPoints[row][col]->currentValue = float(myValue);
                 }
             }
         }
@@ -1302,55 +1152,6 @@ double Crit3DMeteoGrid::spatialAggregateMeteoGridPoint(const Crit3DMeteoPoint &m
     {
         return NODATA;
     }
-
-
-}
-
-bool Crit3DMeteoGrid::getIsElabValue() const
-{
-    return _isElabValue;
-}
-
-void Crit3DMeteoGrid::setIsElabValue(bool isElabValue)
-{
-    _isElabValue = isElabValue;
-}
-
-
-void Crit3DMeteoGrid::setGridStructure(const Crit3DMeteoGridStructure &gridStructure)
-{
-    _gridStructure = gridStructure;
-}
-
-
-bool Crit3DMeteoGrid::isAggregationDefined() const
-{
-    return _isAggregationDefined;
-}
-
-void Crit3DMeteoGrid::setIsAggregationDefined(bool isAggregationDefined)
-{
-    _isAggregationDefined = isAggregationDefined;
-}
-
-Crit3DDate Crit3DMeteoGrid::firstDate() const
-{
-    return _firstDate;
-}
-
-void Crit3DMeteoGrid::setFirstDate(const Crit3DDate &firstDate)
-{
-    _firstDate = firstDate;
-}
-
-Crit3DDate Crit3DMeteoGrid::lastDate() const
-{
-    return _lastDate;
-}
-
-void Crit3DMeteoGrid::setLastDate(const Crit3DDate &lastDate)
-{
-    _lastDate = lastDate;
 }
 
 
@@ -1376,6 +1177,7 @@ void Crit3DMeteoGrid::saveRowColfromZone(gis::Crit3DRasterGrid* zoneGrid, std::v
                 else
                 {
                     dataMeteoGrid.getRowCol(x, y, myRow, myCol);
+                    myRow = dataMeteoGrid.header.nrRows - 1 - myRow;
                 }
 
                 if (myRow >= 0 && myCol >= 0 && myRow < _gridStructure.header().nrRows && myCol < _gridStructure.header().nrCols)

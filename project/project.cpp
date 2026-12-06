@@ -2910,10 +2910,11 @@ void Project::passGridTemperatureToHumidityPoints(Crit3DTime myTime, Crit3DMeteo
 
             if (! gis::isOutOfGridRowCol(row, col, meteoGridDbHandler->meteoGrid()->gridStructure().header()))
             {
-                if (meteoGridDbHandler->meteoGrid()->meteoPoint(row,col).active)
+                if (meteoGridDbHandler->meteoGrid()->getMeteoPoint(row,col).active)
                 {
                     meteoPoints[i].setMeteoPointValueH(myTime.date, myTime.getHour(), myTime.getMinutes(), airTemperature,
-                                                   meteoGridDbHandler->meteoGrid()->meteoPoint(row,col).getMeteoPointValueH(myTime.date, myTime.getHour(), myTime.getMinutes(), airTemperature));
+                                meteoGridDbHandler->meteoGrid()->getMeteoPoint(row,col).getMeteoPointValueH(myTime.date, myTime.getHour(),
+                                                                                                            myTime.getMinutes(), airTemperature));
                 }
             }
         }
@@ -4716,7 +4717,7 @@ void Project::showMeteoWidgetGrid(const std::string &idCell, const std::string &
         unsigned row, col;
         if (meteoGridDbHandler->meteoGrid()->findMeteoPointFromId(&row, &col, idCell))
         {
-            meteoWidgetGridList[meteoWidgetGridList.size()-1]->drawMeteoPoint(meteoGridDbHandler->meteoGrid()->meteoPoint(row,col), isAppend);
+            meteoWidgetGridList[meteoWidgetGridList.size()-1]->drawMeteoPoint(meteoGridDbHandler->meteoGrid()->getMeteoPoint(row,col), isAppend);
         }
         return;
     }
@@ -4767,7 +4768,7 @@ void Project::showMeteoWidgetGrid(const std::string &idCell, const std::string &
             for (int i = 1; i <= nMembers; i++)
             {
                 meteoGridDbHandler->loadGridDailyDataEnsemble(errorString, QString::fromStdString(idCell), i, firstDate, lastDate);
-                meteoWidgetGrid->addMeteoPointsEnsemble(meteoGridDbHandler->meteoGrid()->meteoPoint(row,col));
+                meteoWidgetGrid->addMeteoPointsEnsemble(meteoGridDbHandler->meteoGrid()->getMeteoPoint(row,col));
             }
             meteoWidgetGrid->drawEnsemble();
             closeLogInfo();
@@ -4821,7 +4822,7 @@ void Project::showMeteoWidgetGrid(const std::string &idCell, const std::string &
                     meteoWidgetGrid->setHourlyRange(firstDateTime.date(), lastDateTime.date());
                 }
 
-                meteoWidgetGrid->drawMeteoPoint(meteoGridDbHandler->meteoGrid()->meteoPoint(row,col), isAppend);
+                meteoWidgetGrid->drawMeteoPoint(meteoGridDbHandler->meteoGrid()->getMeteoPoint(row,col), isAppend);
             }
         }
         return;
