@@ -1077,11 +1077,12 @@ void Crit3DMeteoGrid::spatialAggregateMeteoGrid(meteoVariable myVar, frequencyTy
                     const double x = _meteoPoints[row][col]->aggregationPoints[i].utm.x;
                     const double y = _meteoPoints[row][col]->aggregationPoints[i].utm.y;
                     _meteoPoints[row][col]->aggregationPoints[i].z = NODATA;
+
                     float interpolatedValue = gis::getValueFromXY(*myRaster, x, y);
                     if (! isEqual(interpolatedValue, myRaster->header.flag))
                     {
                         _meteoPoints[row][col]->aggregationPoints[i].z = double(interpolatedValue);
-                        validValues = validValues + 1;
+                        validValues++;
                     }
                 }
 
