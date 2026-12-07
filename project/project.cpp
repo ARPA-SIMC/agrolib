@@ -1670,7 +1670,7 @@ bool Project::loadMeteoPointsData_singleDataset(const QDate &firstDate, const QD
 
 void Project::loadMeteoGridData(const QDate &firstDate, const QDate &lastDate, bool showInfo)
 {
-    if (meteoGridDbHandler != nullptr)
+    if (meteoGridDbHandler != nullptr && meteoGridDbHandler->meteoGrid() != nullptr)
     {
         bool hasDailyData = loadMeteoGridDailyData(firstDate, lastDate, showInfo);
         meteoGridDbHandler->meteoGrid()->setIsDailyDataAvailable(hasDailyData);
