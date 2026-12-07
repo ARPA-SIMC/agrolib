@@ -178,7 +178,7 @@
         if (! isEqual(m1, m2))
         {
             *x = (q2 - q1) / (m1 - m2);
-            *y = m1 * (q2 - q1) / (m1 - m2) + q1;
+            *y = q1 + m1 * (*x);
             if (*x > myThreshold)
                 return true;
             else

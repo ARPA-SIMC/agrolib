@@ -109,7 +109,7 @@ public:
     bool setFromISOString(const std::string &dateTimeStr);
     bool setFromISOString_fast(const std::string &dateTimeStr);
 
-    constexpr int getHour() const       { return time / HOUR_SECONDS; }
+    constexpr int getHour() const       { return time / int(HOUR_SECONDS); }
     constexpr int getNearestHour() const  { return ((time + int(HOUR_SECONDS) / 2) / int(HOUR_SECONDS)) % 24; }
     constexpr int getMinutes() const      { return (time % int(HOUR_SECONDS)) / 60; }
     constexpr int getSeconds() const    { return time % 60; }

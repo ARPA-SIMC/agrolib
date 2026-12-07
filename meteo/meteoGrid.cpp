@@ -975,7 +975,7 @@ void Crit3DMeteoGrid::fixDailyThermalConsistency(const Crit3DDate myDate)
                 tmax = _meteoPoints[row][col]->getMeteoPointValueD(myDate, dailyAirTemperatureMax);
 
                 // check consistency against hourly temperatures (if available in memory)
-                if (_gridStructure.isHourlyDataAvailable())
+                if (isHourlyDataAvailable())
                 {
                     float minH = NODATA, maxH = NODATA;
                     for (int h = 1; h <= 24; h++)

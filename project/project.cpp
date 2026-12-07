@@ -1672,12 +1672,15 @@ void Project::loadMeteoGridData(const QDate &firstDate, const QDate &lastDate, b
 {
     if (meteoGridDbHandler != nullptr)
     {
-        loadMeteoGridDailyData(firstDate, lastDate, showInfo);
+        bool hasDailyData = loadMeteoGridDailyData(firstDate, lastDate, showInfo);
+        meteoGridDbHandler->meteoGrid()->setIsDailyDataAvailable(hasDailyData);
 
-        loadMeteoGridHourlyData(QDateTime(firstDate, QTime(1,0), QTimeZone::utc()),
+        bool hasHourlyData = loadMeteoGridHourlyData(QDateTime(firstDate, QTime(1,0), QTimeZone::utc()),
                                 QDateTime(lastDate.addDays(1), QTime(0,0), QTimeZone::utc()), showInfo);
+        meteoGridDbHandler->meteoGrid()->setIsHourlyDataAvailable(hasHourlyData);
 
-        loadMeteoGridMonthlyData(firstDate, lastDate, showInfo);
+        bool hasMonthlyData = loadMeteoGridMonthlyData(firstDate, lastDate, showInfo);
+        meteoGridDbHandler->meteoGrid()->setIsMonthlyDataAvailable(hasMonthlyData);
     }
 }
 

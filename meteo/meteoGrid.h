@@ -59,18 +59,6 @@
             void setIsFixedFields(bool isFixedFields)
             { _isFixedFields = isFixedFields; }
 
-            bool isHourlyDataAvailable() const
-            { return _isHourlyDataAvailable; }
-
-            void setIsHourlyDataAvailable(bool isHourlyDataAvailable)
-            { _isHourlyDataAvailable = isHourlyDataAvailable; }
-
-            bool isDailyDataAvailable() const
-            { return _isDailyDataAvailable; }
-
-            void setIsDailyDataAvailable(bool isDailyDataAvailable)
-            { _isDailyDataAvailable = isDailyDataAvailable; }
-
             bool isEnsemble() const
             { return _isEnsemble; }
 
@@ -101,10 +89,7 @@
             bool _isLoaded = false;
             bool _isEnsemble = false;
             int  _nrMembers = 0;
-
             bool _isFixedFields = false;
-            bool _isHourlyDataAvailable = false;
-            bool _isDailyDataAvailable = false;
     };
 
 
@@ -124,6 +109,24 @@
 
             void setGridStructure(const Crit3DMeteoGridStructure &gridStructure)
             { _gridStructure = gridStructure; }
+
+            bool isHourlyDataAvailable() const
+            { return _isHourlyDataAvailable; }
+
+            void setIsHourlyDataAvailable(bool value)
+            { _isHourlyDataAvailable = value; }
+
+            bool isDailyDataAvailable() const
+            { return _isDailyDataAvailable; }
+
+            void setIsDailyDataAvailable(bool value)
+            { _isDailyDataAvailable = value; }
+
+            bool isMonthlyDataAvailable() const
+            { return _isMonthlyDataAvailable; }
+
+            void setIsMonthlyDataAvailable(bool value)
+            { _isMonthlyDataAvailable = value; }
 
             bool getIsElabValue() const
             { return _isElabValue; }
@@ -229,6 +232,10 @@
             Crit3DDate _firstDate;
             Crit3DDate _lastDate;
             bool _isElabValue;
+
+            bool _isHourlyDataAvailable = false;
+            bool _isDailyDataAvailable = false;
+            bool _isMonthlyDataAvailable = false;
 
             void deleteMeteoPoints();
     };
