@@ -69,6 +69,9 @@ void Crit3DMeteoGrid::deleteMeteoPoints()
 
     _meteoPoints.clear();
     _isAggregationDefined = false;
+    _isHourlyDataAvailable = false;
+    _isDailyDataAvailable = false;
+    _isMonthlyDataAvailable = false;
 }
 
 
@@ -796,8 +799,11 @@ double Crit3DMeteoGrid::computeAggrCellGlocalWeightValue(unsigned row, unsigned 
 
         for (double x = utmLL.x; x < utmUR.x; x += myRaster->header.cellSize)
             for (double y = utmLL.y; y < utmUR.y; y += myRaster->header.cellSize)
-                if (! excludeNoData || gis::getValueFromXY(*myRaster, x, y) != myRaster->header.flag )
-                    aggrWeightValues.push_back(gis::getValueFromXY(*myRaster, x, y));
+            {
+                const float value = gis::getValueFromXY(*myRaster, x, y);
+                if (!excludeNoData || !isEqual(value, myRaster->header.flag))
+                    aggrWeightValues.push_back(value);
+            }
     }
     else
     {
