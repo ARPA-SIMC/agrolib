@@ -1484,10 +1484,7 @@ bool Project::newMeteoGridDB(QString xmlName)
     if (! meteoGridDbHandler->meteoGrid()->createRasterGrid())
         return false;
 
-    if (! meteoGridDbHandler->updateMeteoGridDate(errorString))
-    {
-        logInfoGUI("Error in updateMeteoGridDate: " + errorString);
-    }
+    meteoGridDbHandler->updateMeteoGridDate(errorString);
 
     if (loadGridDataAtStart || ! meteoPointsLoaded)
         setCurrentDate(meteoGridDbHandler->lastDate());
